@@ -36,7 +36,8 @@ const Layer = memo(function Layer({
     const selectedData = s.state.indexes.nodes[s.selectedItem?.props.id ?? ""];
     return selectedData?.path;
   });
-  const zoneKeys = useAppStore((s) => Object.keys(s.state.indexes.zones));
+  // Subscribe to the zones object (stable reference), compute keys in useMemo
+  const zones = useAppStore((s) => s.state.indexes.zones);
 
   const childIsSelected = useMemo(
     () =>
@@ -48,8 +49,8 @@ const Layer = memo(function Layer({
   );
 
   const zonesForItem = useMemo(
-    () => zoneKeys.filter((z) => z.split(":")[0] === itemId),
-    [zoneKeys, itemId]
+    () => Object.keys(zones).filter((z) => z.split(":")[0] === itemId),
+    [zones, itemId]
   );
 
   const setItemSelector = useCallback(

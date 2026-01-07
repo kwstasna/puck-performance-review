@@ -11588,7 +11588,7 @@ var Layer = (0, import_react78.memo)(function Layer2({
     const selectedData = s.state.indexes.nodes[(_b = (_a2 = s.selectedItem) == null ? void 0 : _a2.props.id) != null ? _b : ""];
     return selectedData == null ? void 0 : selectedData.path;
   });
-  const zoneKeys = useAppStore((s) => Object.keys(s.state.indexes.zones));
+  const zones = useAppStore((s) => s.state.indexes.zones);
   const childIsSelected = (0, import_react78.useMemo)(
     () => {
       var _a2;
@@ -11600,8 +11600,8 @@ var Layer = (0, import_react78.memo)(function Layer2({
     [selectedPath, itemId]
   );
   const zonesForItem = (0, import_react78.useMemo)(
-    () => zoneKeys.filter((z) => z.split(":")[0] === itemId),
-    [zoneKeys, itemId]
+    () => Object.keys(zones).filter((z) => z.split(":")[0] === itemId),
+    [zones, itemId]
   );
   const setItemSelector = (0, import_react78.useCallback)(
     (itemSelector2) => {
