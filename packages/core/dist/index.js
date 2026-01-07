@@ -8007,10 +8007,10 @@ var DraggableComponent = ({
     [setLocalZones]
   );
   const containsActiveZone = Object.values(localZones).filter(Boolean).length > 0;
-  const path = useAppStore((0, import_shallow4.useShallow)((s) => {
+  const path = useAppStore((s) => {
     var _a;
     return (_a = s.state.indexes.nodes[id]) == null ? void 0 : _a.path;
-  }));
+  });
   const permissions = useAppStore(
     (0, import_shallow4.useShallow)((s) => {
       const item = getItem({ index, zone: zoneCompound }, s.state);
@@ -8362,12 +8362,10 @@ var DraggableComponent = ({
     ]
   );
   const richText = useAppStore(
-    (0, import_shallow4.useShallow)(
-      (s) => {
-        var _a;
-        return ((_a = s.currentRichText) == null ? void 0 : _a.inlineComponentId) === id ? s.currentRichText : null;
-      }
-    )
+    (s) => {
+      var _a;
+      return ((_a = s.currentRichText) == null ? void 0 : _a.inlineComponentId) === id ? s.currentRichText : null;
+    }
   );
   const hasNormalActions = permissions.duplicate || permissions.delete;
   return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(DropZoneProvider, { value: nextContextValue, children: [
@@ -9596,10 +9594,10 @@ var DropZoneEdit = (0, import_react66.forwardRef)(
       unregisterLocalZone
     } = ctx != null ? ctx : {};
     const path = useAppStore(
-      (0, import_shallow6.useShallow)((s) => {
+      (s) => {
         var _a;
         return areaId ? (_a = s.state.indexes.nodes[areaId]) == null ? void 0 : _a.path : null;
-      })
+      }
     );
     let zoneCompound = rootDroppableId;
     if (areaId) {
@@ -9613,16 +9611,16 @@ var DropZoneEdit = (0, import_react66.forwardRef)(
       (s) => s.nextAreaDepthIndex[areaId || ""]
     );
     const zoneContentIds = useAppStore(
-      (0, import_shallow6.useShallow)((s) => {
+      (s) => {
         var _a;
         return (_a = s.state.indexes.zones[zoneCompound]) == null ? void 0 : _a.contentIds;
-      })
+      }
     );
     const zoneType = useAppStore(
-      (0, import_shallow6.useShallow)((s) => {
+      (s) => {
         var _a;
         return (_a = s.state.indexes.zones[zoneCompound]) == null ? void 0 : _a.type;
-      })
+      }
     );
     (0, import_react66.useEffect)(() => {
       if (!zoneType || zoneType === "dropzone") {
@@ -11564,7 +11562,6 @@ var onScrollEnd = (frame, cb) => {
 
 // components/LayerTree/index.tsx
 init_store();
-var import_shallow9 = require("zustand/react/shallow");
 var import_jsx_runtime76 = require("react/jsx-runtime");
 var getClassName30 = get_class_name_factory_default("LayerTree", styles_module_default21);
 var getClassNameLayer = get_class_name_factory_default("Layer", styles_module_default21);
@@ -11576,24 +11573,32 @@ var Layer = (0, import_react78.memo)(function Layer2({
   var _a;
   const appStoreApi = useAppStoreApi();
   const dispatch = appStoreApi.getState().dispatch;
-  const { config, itemSelector, selectedItemId, nodeData, childIsSelected, zonesForItem } = useAppStore(
-    (0, import_shallow9.useShallow)((s) => {
-      var _a2, _b, _c;
-      const selectedData = s.state.indexes.nodes[(_a2 = s.selectedItem) == null ? void 0 : _a2.props.id];
-      return {
-        config: s.config,
-        itemSelector: s.state.ui.itemSelector,
-        selectedItemId: (_b = s.selectedItem) == null ? void 0 : _b.props.id,
-        nodeData: s.state.indexes.nodes[itemId],
-        childIsSelected: (_c = selectedData == null ? void 0 : selectedData.path.some((candidate) => {
-          const [candidateId] = candidate.split(":");
-          return candidateId === itemId;
-        })) != null ? _c : false,
-        zonesForItem: Object.keys(s.state.indexes.zones).filter(
-          (z) => z.split(":")[0] === itemId
-        )
-      };
-    })
+  const config = useAppStore((s) => s.config);
+  const itemSelector = useAppStore((s) => s.state.ui.itemSelector);
+  const selectedItemId = useAppStore((s) => {
+    var _a2;
+    return (_a2 = s.selectedItem) == null ? void 0 : _a2.props.id;
+  });
+  const nodeData = useAppStore((s) => s.state.indexes.nodes[itemId]);
+  const selectedPath = useAppStore((s) => {
+    var _a2, _b;
+    const selectedData = s.state.indexes.nodes[(_b = (_a2 = s.selectedItem) == null ? void 0 : _a2.props.id) != null ? _b : ""];
+    return selectedData == null ? void 0 : selectedData.path;
+  });
+  const zoneKeys = useAppStore((s) => Object.keys(s.state.indexes.zones));
+  const childIsSelected = (0, import_react78.useMemo)(
+    () => {
+      var _a2;
+      return (_a2 = selectedPath == null ? void 0 : selectedPath.some((candidate) => {
+        const [candidateId] = candidate.split(":");
+        return candidateId === itemId;
+      })) != null ? _a2 : false;
+    },
+    [selectedPath, itemId]
+  );
+  const zonesForItem = (0, import_react78.useMemo)(
+    () => zoneKeys.filter((z) => z.split(":")[0] === itemId),
+    [zoneKeys, itemId]
   );
   const setItemSelector = (0, import_react78.useCallback)(
     (itemSelector2) => {
@@ -11692,12 +11697,10 @@ var LayerTree = ({
     return (_d = (_c = (_b = configForComponent == null ? void 0 : configForComponent.fields) == null ? void 0 : _b[slotId]) == null ? void 0 : _c.label) != null ? _d : slotId;
   });
   const contentIds = useAppStore(
-    (0, import_shallow9.useShallow)(
-      (s) => {
-        var _a, _b;
-        return zoneCompound ? (_b = (_a = s.state.indexes.zones[zoneCompound]) == null ? void 0 : _a.contentIds) != null ? _b : [] : [];
-      }
-    )
+    (s) => {
+      var _a, _b;
+      return (_b = (_a = s.state.indexes.zones[zoneCompound]) == null ? void 0 : _a.contentIds) != null ? _b : [];
+    }
   );
   return /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)(import_jsx_runtime76.Fragment, { children: [
     label && /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)("div", { className: getClassName30("zoneTitle"), children: [
@@ -11734,12 +11737,12 @@ var findZonesForArea = (state, area) => {
 };
 
 // components/Puck/components/Outline/index.tsx
-var import_shallow10 = require("zustand/react/shallow");
+var import_shallow9 = require("zustand/react/shallow");
 var import_jsx_runtime77 = require("react/jsx-runtime");
 var Outline = () => {
   const outlineOverride = useAppStore((s) => s.overrides.outline);
   const rootZones = useAppStore(
-    (0, import_shallow10.useShallow)((s) => findZonesForArea(s.state, "root"))
+    (0, import_shallow9.useShallow)((s) => findZonesForArea(s.state, "root"))
   );
   const Wrapper = (0, import_react79.useMemo)(() => outlineOverride || "div", [outlineOverride]);
   return /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Wrapper, { children: rootZones.map((zoneCompound) => /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(
@@ -12543,7 +12546,7 @@ var styles_module_default28 = { "PuckCanvas": "_PuckCanvas_t6s9b_1", "PuckCanvas
 // components/Puck/components/Canvas/index.tsx
 init_lib();
 init_Loader();
-var import_shallow11 = require("zustand/react/shallow");
+var import_shallow10 = require("zustand/react/shallow");
 
 // lib/frame-context.tsx
 init_react_import();
@@ -12592,7 +12595,7 @@ var Canvas = () => {
     status,
     iframe
   } = useAppStore(
-    (0, import_shallow11.useShallow)((s) => ({
+    (0, import_shallow10.useShallow)((s) => ({
       dispatch: s.dispatch,
       overrides: s.overrides,
       setUi: s.setUi,
@@ -12609,7 +12612,7 @@ var Canvas = () => {
     rightSideBarWidth,
     viewports
   } = useAppStore(
-    (0, import_shallow11.useShallow)((s) => ({
+    (0, import_shallow10.useShallow)((s) => ({
       leftSideBarVisible: s.state.ui.leftSideBarVisible,
       rightSideBarVisible: s.state.ui.rightSideBarVisible,
       leftSideBarWidth: s.state.ui.leftSideBarWidth,

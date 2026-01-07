@@ -162,7 +162,7 @@ export const DraggableComponent = ({
   const containsActiveZone =
     Object.values(localZones).filter(Boolean).length > 0;
 
-  const path = useAppStore(useShallow((s) => s.state.indexes.nodes[id]?.path));
+  const path = useAppStore((s) => s.state.indexes.nodes[id]?.path);
   const permissions = useAppStore(
     useShallow((s) => {
       const item = getItem({ index, zone: zoneCompound }, s.state);
@@ -610,10 +610,8 @@ export const DraggableComponent = ({
     ]
   );
 
-  const richText = useAppStore(
-    useShallow((s) =>
-      s.currentRichText?.inlineComponentId === id ? s.currentRichText : null
-    )
+  const richText = useAppStore((s) =>
+    s.currentRichText?.inlineComponentId === id ? s.currentRichText : null
   );
 
   const hasNormalActions = permissions.duplicate || permissions.delete;

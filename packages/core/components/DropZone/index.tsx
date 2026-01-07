@@ -306,7 +306,7 @@ export const DropZoneEdit = forwardRef<HTMLDivElement, DropZoneProps>(
     } = ctx ?? {};
 
     const path = useAppStore(
-      useShallow((s) => (areaId ? s.state.indexes.nodes[areaId]?.path : null))
+      (s) => (areaId ? s.state.indexes.nodes[areaId]?.path : null)
     );
 
     let zoneCompound = rootDroppableId;
@@ -328,14 +328,10 @@ export const DropZoneEdit = forwardRef<HTMLDivElement, DropZoneProps>(
     );
 
     const zoneContentIds = useAppStore(
-      useShallow((s) => {
-        return s.state.indexes.zones[zoneCompound]?.contentIds;
-      })
+      (s) => s.state.indexes.zones[zoneCompound]?.contentIds
     );
     const zoneType = useAppStore(
-      useShallow((s) => {
-        return s.state.indexes.zones[zoneCompound]?.type;
-      })
+      (s) => s.state.indexes.zones[zoneCompound]?.type
     );
 
     // Register zone on mount

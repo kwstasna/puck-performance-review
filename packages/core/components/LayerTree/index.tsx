@@ -6,12 +6,11 @@ import { ItemSelector } from "../../lib/data/get-item";
 import { scrollIntoView } from "../../lib/scroll-into-view";
 import { ChevronDown, LayoutGrid, Layers, Type } from "lucide-react";
 import { rootAreaId, rootDroppableId } from "../../lib/root-droppable-id";
-import { memo, useCallback, useContext } from "react";
+import { memo, useCallback, useContext, useMemo } from "react";
 import { ZoneStoreContext } from "../DropZone/context";
 import { getFrame } from "../../lib/get-frame";
 import { onScrollEnd } from "../../lib/on-scroll-end";
 import { useAppStore, useAppStoreApi } from "../../store";
-import { useShallow } from "zustand/react/shallow";
 import { useContextStore } from "../../lib/use-context-store";
 
 const getClassName = getClassNameFactory("LayerTree", styles);
@@ -29,23 +28,28 @@ const Layer = memo(function Layer({
   const appStoreApi = useAppStoreApi();
   const dispatch = appStoreApi.getState().dispatch;
 
-  const { config, itemSelector, selectedItemId, nodeData, childIsSelected, zonesForItem } = useAppStore(
-    useShallow((s) => {
-      const selectedData = s.state.indexes.nodes[s.selectedItem?.props.id];
-      return {
-        config: s.config,
-        itemSelector: s.state.ui.itemSelector,
-        selectedItemId: s.selectedItem?.props.id,
-        nodeData: s.state.indexes.nodes[itemId],
-        childIsSelected: selectedData?.path.some((candidate) => {
-          const [candidateId] = candidate.split(":");
-          return candidateId === itemId;
-        }) ?? false,
-        zonesForItem: Object.keys(s.state.indexes.zones).filter(
-          (z) => z.split(":")[0] === itemId
-        ),
-      };
-    })
+  const config = useAppStore((s) => s.config);
+  const itemSelector = useAppStore((s) => s.state.ui.itemSelector);
+  const selectedItemId = useAppStore((s) => s.selectedItem?.props.id);
+  const nodeData = useAppStore((s) => s.state.indexes.nodes[itemId]);
+  const selectedPath = useAppStore((s) => {
+    const selectedData = s.state.indexes.nodes[s.selectedItem?.props.id ?? ""];
+    return selectedData?.path;
+  });
+  const zoneKeys = useAppStore((s) => Object.keys(s.state.indexes.zones));
+
+  const childIsSelected = useMemo(
+    () =>
+      selectedPath?.some((candidate) => {
+        const [candidateId] = candidate.split(":");
+        return candidateId === itemId;
+      }) ?? false,
+    [selectedPath, itemId]
+  );
+
+  const zonesForItem = useMemo(
+    () => zoneKeys.filter((z) => z.split(":")[0] === itemId),
+    [zoneKeys, itemId]
   );
 
   const setItemSelector = useCallback(
@@ -179,9 +183,7 @@ export const LayerTree = ({
   });
 
   const contentIds = useAppStore(
-    useShallow((s) =>
-      zoneCompound ? s.state.indexes.zones[zoneCompound]?.contentIds ?? [] : []
-    )
+    (s) => s.state.indexes.zones[zoneCompound]?.contentIds ?? []
   );
 
   return (

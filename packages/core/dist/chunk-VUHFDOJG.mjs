@@ -2549,10 +2549,10 @@ var DraggableComponent = ({
     [setLocalZones]
   );
   const containsActiveZone = Object.values(localZones).filter(Boolean).length > 0;
-  const path = useAppStore(useShallow4((s) => {
+  const path = useAppStore((s) => {
     var _a;
     return (_a = s.state.indexes.nodes[id]) == null ? void 0 : _a.path;
-  }));
+  });
   const permissions = useAppStore(
     useShallow4((s) => {
       const item = getItem({ index, zone: zoneCompound }, s.state);
@@ -2904,12 +2904,10 @@ var DraggableComponent = ({
     ]
   );
   const richText = useAppStore(
-    useShallow4(
-      (s) => {
-        var _a;
-        return ((_a = s.currentRichText) == null ? void 0 : _a.inlineComponentId) === id ? s.currentRichText : null;
-      }
-    )
+    (s) => {
+      var _a;
+      return ((_a = s.currentRichText) == null ? void 0 : _a.inlineComponentId) === id ? s.currentRichText : null;
+    }
   );
   const hasNormalActions = permissions.duplicate || permissions.delete;
   return /* @__PURE__ */ jsxs7(DropZoneProvider, { value: nextContextValue, children: [
@@ -3944,10 +3942,10 @@ var DropZoneEdit = forwardRef(
       unregisterLocalZone
     } = ctx != null ? ctx : {};
     const path = useAppStore(
-      useShallow6((s) => {
+      (s) => {
         var _a;
         return areaId ? (_a = s.state.indexes.nodes[areaId]) == null ? void 0 : _a.path : null;
-      })
+      }
     );
     let zoneCompound = rootDroppableId;
     if (areaId) {
@@ -3961,16 +3959,16 @@ var DropZoneEdit = forwardRef(
       (s) => s.nextAreaDepthIndex[areaId || ""]
     );
     const zoneContentIds = useAppStore(
-      useShallow6((s) => {
+      (s) => {
         var _a;
         return (_a = s.state.indexes.zones[zoneCompound]) == null ? void 0 : _a.contentIds;
-      })
+      }
     );
     const zoneType = useAppStore(
-      useShallow6((s) => {
+      (s) => {
         var _a;
         return (_a = s.state.indexes.zones[zoneCompound]) == null ? void 0 : _a.type;
-      })
+      }
     );
     useEffect15(() => {
       if (!zoneType || zoneType === "dropzone") {
@@ -5068,7 +5066,7 @@ import {
   useCallback as useCallback22,
   useContext as useContext14,
   useEffect as useEffect29,
-  useMemo as useMemo24,
+  useMemo as useMemo25,
   useRef as useRef14,
   useState as useState26
 } from "react";
@@ -5878,7 +5876,7 @@ var scrollIntoView = (el) => {
 };
 
 // components/LayerTree/index.tsx
-import { memo as memo10, useCallback as useCallback15, useContext as useContext11 } from "react";
+import { memo as memo10, useCallback as useCallback15, useContext as useContext11, useMemo as useMemo16 } from "react";
 
 // lib/on-scroll-end.ts
 init_react_import();
@@ -5900,7 +5898,6 @@ var onScrollEnd = (frame, cb) => {
 };
 
 // components/LayerTree/index.tsx
-import { useShallow as useShallow9 } from "zustand/react/shallow";
 import { Fragment as Fragment12, jsx as jsx38, jsxs as jsxs12 } from "react/jsx-runtime";
 var getClassName21 = get_class_name_factory_default("LayerTree", styles_module_default15);
 var getClassNameLayer = get_class_name_factory_default("Layer", styles_module_default15);
@@ -5912,24 +5909,32 @@ var Layer = memo10(function Layer2({
   var _a;
   const appStoreApi = useAppStoreApi();
   const dispatch = appStoreApi.getState().dispatch;
-  const { config, itemSelector, selectedItemId, nodeData, childIsSelected, zonesForItem } = useAppStore(
-    useShallow9((s) => {
-      var _a2, _b, _c;
-      const selectedData = s.state.indexes.nodes[(_a2 = s.selectedItem) == null ? void 0 : _a2.props.id];
-      return {
-        config: s.config,
-        itemSelector: s.state.ui.itemSelector,
-        selectedItemId: (_b = s.selectedItem) == null ? void 0 : _b.props.id,
-        nodeData: s.state.indexes.nodes[itemId],
-        childIsSelected: (_c = selectedData == null ? void 0 : selectedData.path.some((candidate) => {
-          const [candidateId] = candidate.split(":");
-          return candidateId === itemId;
-        })) != null ? _c : false,
-        zonesForItem: Object.keys(s.state.indexes.zones).filter(
-          (z) => z.split(":")[0] === itemId
-        )
-      };
-    })
+  const config = useAppStore((s) => s.config);
+  const itemSelector = useAppStore((s) => s.state.ui.itemSelector);
+  const selectedItemId = useAppStore((s) => {
+    var _a2;
+    return (_a2 = s.selectedItem) == null ? void 0 : _a2.props.id;
+  });
+  const nodeData = useAppStore((s) => s.state.indexes.nodes[itemId]);
+  const selectedPath = useAppStore((s) => {
+    var _a2, _b;
+    const selectedData = s.state.indexes.nodes[(_b = (_a2 = s.selectedItem) == null ? void 0 : _a2.props.id) != null ? _b : ""];
+    return selectedData == null ? void 0 : selectedData.path;
+  });
+  const zoneKeys = useAppStore((s) => Object.keys(s.state.indexes.zones));
+  const childIsSelected = useMemo16(
+    () => {
+      var _a2;
+      return (_a2 = selectedPath == null ? void 0 : selectedPath.some((candidate) => {
+        const [candidateId] = candidate.split(":");
+        return candidateId === itemId;
+      })) != null ? _a2 : false;
+    },
+    [selectedPath, itemId]
+  );
+  const zonesForItem = useMemo16(
+    () => zoneKeys.filter((z) => z.split(":")[0] === itemId),
+    [zoneKeys, itemId]
   );
   const setItemSelector = useCallback15(
     (itemSelector2) => {
@@ -6028,12 +6033,10 @@ var LayerTree = ({
     return (_d = (_c = (_b = configForComponent == null ? void 0 : configForComponent.fields) == null ? void 0 : _b[slotId]) == null ? void 0 : _c.label) != null ? _d : slotId;
   });
   const contentIds = useAppStore(
-    useShallow9(
-      (s) => {
-        var _a, _b;
-        return zoneCompound ? (_b = (_a = s.state.indexes.zones[zoneCompound]) == null ? void 0 : _a.contentIds) != null ? _b : [] : [];
-      }
-    )
+    (s) => {
+      var _a, _b;
+      return (_b = (_a = s.state.indexes.zones[zoneCompound]) == null ? void 0 : _a.contentIds) != null ? _b : [];
+    }
   );
   return /* @__PURE__ */ jsxs12(Fragment12, { children: [
     label && /* @__PURE__ */ jsxs12("div", { className: getClassName21("zoneTitle"), children: [
@@ -6058,7 +6061,7 @@ var LayerTree = ({
 };
 
 // components/Puck/components/Outline/index.tsx
-import { useMemo as useMemo16 } from "react";
+import { useMemo as useMemo17 } from "react";
 
 // lib/data/find-zones-for-area.ts
 init_react_import();
@@ -6069,14 +6072,14 @@ var findZonesForArea = (state, area) => {
 };
 
 // components/Puck/components/Outline/index.tsx
-import { useShallow as useShallow10 } from "zustand/react/shallow";
+import { useShallow as useShallow9 } from "zustand/react/shallow";
 import { jsx as jsx39 } from "react/jsx-runtime";
 var Outline = () => {
   const outlineOverride = useAppStore((s) => s.overrides.outline);
   const rootZones = useAppStore(
-    useShallow10((s) => findZonesForArea(s.state, "root"))
+    useShallow9((s) => findZonesForArea(s.state, "root"))
   );
-  const Wrapper = useMemo16(() => outlineOverride || "div", [outlineOverride]);
+  const Wrapper = useMemo17(() => outlineOverride || "div", [outlineOverride]);
   return /* @__PURE__ */ jsx39(Wrapper, { children: rootZones.map((zoneCompound) => /* @__PURE__ */ jsx39(
     LayerTree,
     {
@@ -6089,7 +6092,7 @@ var Outline = () => {
 
 // lib/use-loaded-overrides.ts
 init_react_import();
-import { useMemo as useMemo17 } from "react";
+import { useMemo as useMemo18 } from "react";
 
 // lib/load-overrides.ts
 init_react_import();
@@ -6131,7 +6134,7 @@ var useLoadedOverrides = ({
   overrides,
   plugins
 }) => {
-  return useMemo17(() => {
+  return useMemo18(() => {
     return loadOverrides({ overrides, plugins });
   }, [plugins, overrides]);
 };
@@ -6239,7 +6242,7 @@ var import_fast_deep_equal = __toESM(require_fast_deep_equal());
 
 // components/Puck/components/Layout/index.tsx
 init_react_import();
-import { useEffect as useEffect28, useMemo as useMemo23, useState as useState25 } from "react";
+import { useEffect as useEffect28, useMemo as useMemo24, useState as useState25 } from "react";
 
 // css-module:/home/user/puck-performance-review/packages/core/components/Puck/components/Layout/styles.module.css#css-module
 init_react_import();
@@ -6297,7 +6300,7 @@ var usePreviewModeHotkeys = () => {
 
 // components/Puck/components/Header/index.tsx
 init_react_import();
-import { memo as memo11, useCallback as useCallback17, useMemo as useMemo18, useState as useState21 } from "react";
+import { memo as memo11, useCallback as useCallback17, useMemo as useMemo19, useState as useState21 } from "react";
 
 // components/MenuBar/index.tsx
 init_react_import();
@@ -6381,7 +6384,7 @@ var HeaderInner = ({
   } = usePropsContext();
   const dispatch = useAppStore((s) => s.dispatch);
   const appStore = useAppStoreApi();
-  const defaultHeaderRender = useMemo18(() => {
+  const defaultHeaderRender = useMemo19(() => {
     if (renderHeader) {
       console.warn(
         "`renderHeader` is deprecated. Please use `overrides.header` and the `usePuck` hook instead"
@@ -6396,7 +6399,7 @@ var HeaderInner = ({
     }
     return DefaultOverride;
   }, [renderHeader]);
-  const defaultHeaderActionsRender = useMemo18(() => {
+  const defaultHeaderActionsRender = useMemo19(() => {
     if (renderHeaderActions) {
       console.warn(
         "`renderHeaderActions` is deprecated. Please use `overrides.headerActions` and the `usePuck` hook instead."
@@ -6551,7 +6554,7 @@ var styles_module_default20 = { "Breadcrumbs": "_Breadcrumbs_1c9yh_1", "Breadcru
 
 // lib/use-breadcrumbs.ts
 init_react_import();
-import { useMemo as useMemo19 } from "react";
+import { useMemo as useMemo20 } from "react";
 var useBreadcrumbs = (renderCount) => {
   const selectedId = useAppStore((s) => {
     var _a;
@@ -6563,7 +6566,7 @@ var useBreadcrumbs = (renderCount) => {
     return (_a = s.state.indexes.nodes[selectedId]) == null ? void 0 : _a.path;
   });
   const appStore = useAppStoreApi();
-  return useMemo19(() => {
+  return useMemo20(() => {
     const breadcrumbs = (path == null ? void 0 : path.map((zoneCompound) => {
       var _a, _b, _c;
       const [componentId] = zoneCompound.split(":");
@@ -6645,14 +6648,14 @@ init_react_import();
 import {
   useCallback as useCallback18,
   useEffect as useEffect25,
-  useMemo as useMemo22,
+  useMemo as useMemo23,
   useRef as useRef11,
   useState as useState23
 } from "react";
 
 // components/ViewportControls/index.tsx
 init_react_import();
-import { useEffect as useEffect24, useMemo as useMemo20, useState as useState22 } from "react";
+import { useEffect as useEffect24, useMemo as useMemo21, useState as useState22 } from "react";
 
 // css-module:/home/user/puck-performance-review/packages/core/components/ViewportControls/styles.module.css#css-module
 init_react_import();
@@ -6709,7 +6712,7 @@ var ViewportControls = ({
   const defaultsContainAutoZoom = defaultZoomOptions.find(
     (option) => option.value === autoZoom
   );
-  const zoomOptions = useMemo20(
+  const zoomOptions = useMemo21(
     () => [
       ...defaultZoomOptions,
       ...defaultsContainAutoZoom ? [] : [
@@ -6827,7 +6830,7 @@ init_react_import();
 var styles_module_default22 = { "PuckCanvas": "_PuckCanvas_t6s9b_1", "PuckCanvas-controls": "_PuckCanvas-controls_t6s9b_17", "PuckCanvas--fullScreen": "_PuckCanvas--fullScreen_t6s9b_22", "PuckCanvas-inner": "_PuckCanvas-inner_t6s9b_33", "PuckCanvas-root": "_PuckCanvas-root_t6s9b_42", "PuckCanvas--ready": "_PuckCanvas--ready_t6s9b_67", "PuckCanvas-loader": "_PuckCanvas-loader_t6s9b_72", "PuckCanvas--showLoader": "_PuckCanvas--showLoader_t6s9b_82" };
 
 // components/Puck/components/Canvas/index.tsx
-import { useShallow as useShallow11 } from "zustand/react/shallow";
+import { useShallow as useShallow10 } from "zustand/react/shallow";
 
 // lib/frame-context.tsx
 init_react_import();
@@ -6835,7 +6838,7 @@ import {
   createContext as createContext7,
   useContext as useContext13,
   useRef as useRef10,
-  useMemo as useMemo21
+  useMemo as useMemo22
 } from "react";
 import { jsx as jsx46 } from "react/jsx-runtime";
 var FrameContext = createContext7(null);
@@ -6843,7 +6846,7 @@ var FrameProvider = ({
   children
 }) => {
   const frameRef = useRef10(null);
-  const value = useMemo21(
+  const value = useMemo22(
     () => ({
       frameRef
     }),
@@ -6880,7 +6883,7 @@ var Canvas = () => {
     status,
     iframe
   } = useAppStore(
-    useShallow11((s) => ({
+    useShallow10((s) => ({
       dispatch: s.dispatch,
       overrides: s.overrides,
       setUi: s.setUi,
@@ -6897,7 +6900,7 @@ var Canvas = () => {
     rightSideBarWidth,
     viewports
   } = useAppStore(
-    useShallow11((s) => ({
+    useShallow10((s) => ({
       leftSideBarVisible: s.state.ui.leftSideBarVisible,
       rightSideBarVisible: s.state.ui.rightSideBarVisible,
       leftSideBarWidth: s.state.ui.leftSideBarWidth,
@@ -6907,11 +6910,11 @@ var Canvas = () => {
   );
   const [showTransition, setShowTransition] = useState23(false);
   const isResizingRef = useRef11(false);
-  const defaultRender = useMemo22(() => {
+  const defaultRender = useMemo23(() => {
     const PuckDefault = ({ children }) => /* @__PURE__ */ jsx47(Fragment16, { children });
     return PuckDefault;
   }, []);
-  const CustomPreview = useMemo22(
+  const CustomPreview = useMemo23(
     () => overrides.preview || defaultRender,
     [overrides]
   );
@@ -7481,7 +7484,7 @@ var Layout = ({ children }) => {
     plugins,
     height
   } = usePropsContext();
-  const iframe = useMemo23(
+  const iframe = useMemo24(
     () => __spreadValues({
       enabled: true,
       waitForStyles: true
@@ -7531,7 +7534,7 @@ var Layout = ({ children }) => {
     };
   }, []);
   const overrides = useAppStore((s) => s.overrides);
-  const CustomPuck = useMemo23(
+  const CustomPuck = useMemo24(
     () => overrides.puck || DefaultOverride,
     [overrides]
   );
@@ -7565,11 +7568,11 @@ var Layout = ({ children }) => {
   });
   const appStoreApi = useAppStoreApi();
   const [mobilePanelHeightMode, setMobilePanelHeightMode] = useState25("toggle");
-  const hasLegacySideBarPlugin = useMemo23(
+  const hasLegacySideBarPlugin = useMemo24(
     () => !!(plugins == null ? void 0 : plugins.find((p) => p.name === "legacy-side-bar")),
     [plugins]
   );
-  const pluginItems = useMemo23(() => {
+  const pluginItems = useMemo24(() => {
     const details = {};
     const defaultPlugins = [blocksPlugin(), outlinePlugin()];
     const combinedPlugins = [
@@ -7742,7 +7745,7 @@ function PuckProvider({ children }) {
     onAction,
     fieldTransforms
   } = usePropsContext();
-  const iframe = useMemo24(
+  const iframe = useMemo25(
     () => __spreadValues({
       enabled: true,
       waitForStyles: true
@@ -7803,7 +7806,7 @@ function PuckProvider({ children }) {
       });
     })
   );
-  const initialHistoryIndex = useMemo24(() => {
+  const initialHistoryIndex = useMemo25(() => {
     if ((_initialHistory == null ? void 0 : _initialHistory.index) !== void 0 && (_initialHistory == null ? void 0 : _initialHistory.index) >= 0 && (_initialHistory == null ? void 0 : _initialHistory.index) < blendedHistories.length) {
       return _initialHistory == null ? void 0 : _initialHistory.index;
     }
@@ -7814,7 +7817,7 @@ function PuckProvider({ children }) {
     overrides,
     plugins
   });
-  const loadedFieldTransforms = useMemo24(() => {
+  const loadedFieldTransforms = useMemo25(() => {
     const _plugins = plugins || [];
     const pluginFieldTransforms = _plugins.reduce(
       (acc, plugin) => __spreadValues(__spreadValues({}, acc), plugin.fieldTransforms),
