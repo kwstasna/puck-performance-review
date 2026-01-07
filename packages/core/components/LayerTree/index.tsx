@@ -6,18 +6,18 @@ import { ItemSelector } from "../../lib/data/get-item";
 import { scrollIntoView } from "../../lib/scroll-into-view";
 import { ChevronDown, LayoutGrid, Layers, Type } from "lucide-react";
 import { rootAreaId, rootDroppableId } from "../../lib/root-droppable-id";
-import { useCallback, useContext } from "react";
+import { memo, useCallback, useContext } from "react";
 import { ZoneStoreContext } from "../DropZone/context";
 import { getFrame } from "../../lib/get-frame";
 import { onScrollEnd } from "../../lib/on-scroll-end";
-import { useAppStore } from "../../store";
+import { useAppStore, useAppStoreApi } from "../../store";
 import { useShallow } from "zustand/react/shallow";
 import { useContextStore } from "../../lib/use-context-store";
 
 const getClassName = getClassNameFactory("LayerTree", styles);
 const getClassNameLayer = getClassNameFactory("Layer", styles);
 
-const Layer = ({
+const Layer = memo(function Layer({
   index,
   itemId,
   zoneCompound,
@@ -25,10 +25,28 @@ const Layer = ({
   index: number;
   itemId: string;
   zoneCompound: string;
-}) => {
-  const config = useAppStore((s) => s.config);
-  const itemSelector = useAppStore((s) => s.state.ui.itemSelector);
-  const dispatch = useAppStore((s) => s.dispatch);
+}) {
+  const appStoreApi = useAppStoreApi();
+  const dispatch = appStoreApi.getState().dispatch;
+
+  const { config, itemSelector, selectedItemId, nodeData, childIsSelected, zonesForItem } = useAppStore(
+    useShallow((s) => {
+      const selectedData = s.state.indexes.nodes[s.selectedItem?.props.id];
+      return {
+        config: s.config,
+        itemSelector: s.state.ui.itemSelector,
+        selectedItemId: s.selectedItem?.props.id,
+        nodeData: s.state.indexes.nodes[itemId],
+        childIsSelected: selectedData?.path.some((candidate) => {
+          const [candidateId] = candidate.split(":");
+          return candidateId === itemId;
+        }) ?? false,
+        zonesForItem: Object.keys(s.state.indexes.zones).filter(
+          (z) => z.split(":")[0] === itemId
+        ),
+      };
+    })
+  );
 
   const setItemSelector = useCallback(
     (itemSelector: ItemSelector | null) => {
@@ -37,22 +55,9 @@ const Layer = ({
     [dispatch]
   );
 
-  const selecedItemId = useAppStore((s) => s.selectedItem?.props.id);
-
   const isSelected =
-    selecedItemId === itemId ||
+    selectedItemId === itemId ||
     (itemSelector && itemSelector.zone === rootDroppableId && !zoneCompound);
-
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const nodeData = useAppStore((s) => s.state.indexes.nodes[itemId]);
-
-  const zonesForItem = useAppStore(
-    useShallow((s) =>
-      Object.keys(s.state.indexes.zones).filter(
-        (z) => z.split(":")[0] === itemId
-      )
-    )
-  );
 
   const containsZone = zonesForItem.length > 0;
 
@@ -61,18 +66,6 @@ const Layer = ({
     ZoneStoreContext,
     (s) => s.hoveringComponent === itemId
   );
-
-  const childIsSelected = useAppStore((s) => {
-    const selectedData = s.state.indexes.nodes[s.selectedItem?.props.id];
-
-    return (
-      selectedData?.path.some((candidate) => {
-        const [candidateId] = candidate.split(":");
-
-        return candidateId === itemId;
-      }) ?? false
-    );
-  });
 
   const componentConfig: ComponentConfig | undefined =
     config.components[nodeData.data.type];
@@ -158,7 +151,7 @@ const Layer = ({
         ))}
     </li>
   );
-};
+});
 
 export const LayerTree = ({
   label: _label,

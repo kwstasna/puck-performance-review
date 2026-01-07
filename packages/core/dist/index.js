@@ -7970,15 +7970,18 @@ var DraggableComponent = ({
   userDragAxis,
   inDroppableZone = true
 }) => {
-  const zoom = useAppStore(
-    (s) => {
+  const appStoreApi = useAppStoreApi();
+  const dispatch = appStoreApi.getState().dispatch;
+  const { zoom, overrides, iframe } = useAppStore(
+    (0, import_shallow4.useShallow)((s) => {
       var _a;
-      return ((_a = s.selectedItem) == null ? void 0 : _a.props.id) === id ? s.zoomConfig.zoom : 1;
-    }
+      return {
+        zoom: ((_a = s.selectedItem) == null ? void 0 : _a.props.id) === id ? s.zoomConfig.zoom : 1,
+        overrides: s.overrides,
+        iframe: s.iframe
+      };
+    })
   );
-  const overrides = useAppStore((s) => s.overrides);
-  const dispatch = useAppStore((s) => s.dispatch);
-  const iframe = useAppStore((s) => s.iframe);
   const ctx = (0, import_react51.useContext)(dropZoneContext);
   const [localZones, setLocalZones] = (0, import_react51.useState)({});
   const registerLocalZone = (0, import_react51.useCallback)(
@@ -8122,7 +8125,7 @@ var DraggableComponent = ({
       };
     }
   }, [ref.current]);
-  const registerNode = useAppStore((s) => s.nodes.registerNode);
+  const registerNode = appStoreApi.getState().nodes.registerNode;
   const hideOverlay = (0, import_react51.useCallback)(() => {
     setIsVisible(false);
   }, []);
@@ -8178,9 +8181,8 @@ var DraggableComponent = ({
     },
     [index, zoneCompound, id, isSelected]
   );
-  const appStore = useAppStoreApi();
   const onSelectParent = (0, import_react51.useCallback)(() => {
-    const { nodes, zones } = appStore.getState().state.indexes;
+    const { nodes, zones } = appStoreApi.getState().state.indexes;
     const node = nodes[id];
     const parentNode = (node == null ? void 0 : node.parentId) ? nodes[node == null ? void 0 : node.parentId] : null;
     if (!parentNode || !node.parentId) {
@@ -8360,10 +8362,12 @@ var DraggableComponent = ({
     ]
   );
   const richText = useAppStore(
-    (s) => {
-      var _a;
-      return ((_a = s.currentRichText) == null ? void 0 : _a.inlineComponentId) === id ? s.currentRichText : null;
-    }
+    (0, import_shallow4.useShallow)(
+      (s) => {
+        var _a;
+        return ((_a = s.currentRichText) == null ? void 0 : _a.inlineComponentId) === id ? s.currentRichText : null;
+      }
+    )
   );
   const hasNormalActions = permissions.duplicate || permissions.delete;
   return /* @__PURE__ */ (0, import_jsx_runtime56.jsxs)(DropZoneProvider, { value: nextContextValue, children: [
@@ -9431,29 +9435,20 @@ var DropZoneChild = ({
   inDroppableZone
 }) => {
   var _a, _b;
-  const metadata = useAppStore((s) => s.metadata);
   const ctx = (0, import_react66.useContext)(dropZoneContext);
   const { depth = 1 } = ctx != null ? ctx : {};
   const zoneStore = (0, import_react66.useContext)(ZoneStoreContext);
-  const nodeProps = useAppStore(
-    (0, import_shallow6.useShallow)((s) => {
-      var _a2;
-      return (_a2 = s.state.indexes.nodes[componentId]) == null ? void 0 : _a2.flatData.props;
-    })
-  );
-  const nodeType = useAppStore(
-    (s) => {
-      var _a2;
-      return (_a2 = s.state.indexes.nodes[componentId]) == null ? void 0 : _a2.data.type;
-    }
-  );
-  const nodeReadOnly = useAppStore(
-    (0, import_shallow6.useShallow)((s) => {
-      var _a2;
-      return (_a2 = s.state.indexes.nodes[componentId]) == null ? void 0 : _a2.data.readOnly;
-    })
-  );
   const appStore = useAppStoreApi();
+  const { nodeProps, nodeType, nodeReadOnly } = useAppStore(
+    (0, import_shallow6.useShallow)((s) => {
+      const node = s.state.indexes.nodes[componentId];
+      return {
+        nodeProps: node == null ? void 0 : node.flatData.props,
+        nodeType: node == null ? void 0 : node.data.type,
+        nodeReadOnly: node == null ? void 0 : node.data.readOnly
+      };
+    })
+  );
   const item = (0, import_react66.useMemo)(() => {
     if (nodeProps) {
       const expanded = expandNode({
@@ -9473,9 +9468,21 @@ var DropZoneChild = ({
     }
     return null;
   }, [appStore, componentId, zoneCompound, nodeType, nodeProps]);
-  const componentConfig = useAppStore(
-    (s) => (item == null ? void 0 : item.type) ? s.config.components[item.type] : null
+  const { metadata, overrides, config, plugins, userFieldTransforms, isLoading, isSelected } = useAppStore(
+    (0, import_shallow6.useShallow)((s) => {
+      var _a2, _b2;
+      return {
+        metadata: s.metadata,
+        overrides: s.overrides,
+        config: s.config,
+        plugins: s.plugins,
+        userFieldTransforms: s.fieldTransforms,
+        isLoading: ((_a2 = s.componentState[componentId]) == null ? void 0 : _a2.loadingCount) > 0,
+        isSelected: ((_b2 = s.selectedItem) == null ? void 0 : _b2.props.id) === componentId || false
+      };
+    })
   );
+  const componentConfig = (item == null ? void 0 : item.type) ? config.components[item.type] : null;
   const puckProps = (0, import_react66.useMemo)(
     () => ({
       renderDropZone: DropZoneEditPure,
@@ -9484,19 +9491,6 @@ var DropZoneChild = ({
       metadata: __spreadValues(__spreadValues({}, metadata), componentConfig == null ? void 0 : componentConfig.metadata)
     }),
     [metadata, componentConfig == null ? void 0 : componentConfig.metadata]
-  );
-  const overrides = useAppStore((s) => s.overrides);
-  const isLoading = useAppStore(
-    (s) => {
-      var _a2;
-      return ((_a2 = s.componentState[componentId]) == null ? void 0 : _a2.loadingCount) > 0;
-    }
-  );
-  const isSelected = useAppStore(
-    (s) => {
-      var _a2;
-      return ((_a2 = s.selectedItem) == null ? void 0 : _a2.props.id) === componentId || false;
-    }
   );
   let label = (_b = (_a = componentConfig == null ? void 0 : componentConfig.label) != null ? _a : item == null ? void 0 : item.type.toString()) != null ? _b : "Component";
   const defaultsProps = (0, import_react66.useMemo)(
@@ -9514,9 +9508,6 @@ var DropZoneChild = ({
     },
     [item == null ? void 0 : item.type, nodeType, defaultsProps]
   );
-  const config = useAppStore((s) => s.config);
-  const plugins = useAppStore((s) => s.plugins);
-  const userFieldTransforms = useAppStore((s) => s.fieldTransforms);
   const combinedFieldTransforms = (0, import_react66.useMemo)(
     () => __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({}, getSlotTransform(DropZoneEditPure, (slotProps) => /* @__PURE__ */ (0, import_jsx_runtime67.jsx)(ContextSlotRender, { componentId, zone: slotProps.zone }))), getInlineTextTransform()), getRichTextTransform()), plugins.reduce(
       (acc, plugin) => __spreadValues(__spreadValues({}, acc), plugin.fieldTransforms),
@@ -10918,19 +10909,20 @@ var styles_module_default19 = { "ComponentList": "_ComponentList_1rrlt_1", "Comp
 init_get_class_name_factory();
 var import_react73 = require("react");
 init_store();
+var import_shallow8 = require("zustand/react/shallow");
 init_lucide_react();
 var import_jsx_runtime71 = require("react/jsx-runtime");
 var getClassName28 = get_class_name_factory_default("ComponentList", styles_module_default19);
-var ComponentListItem = ({
+var ComponentListItem = (0, import_react73.memo)(function ComponentListItem2({
   name,
   label
-}) => {
+}) {
   var _a;
-  const overrides = useAppStore((s) => s.overrides);
-  const canInsert = useAppStore(
-    (s) => s.permissions.getPermissions({
-      type: name
-    }).insert
+  const { overrides, canInsert } = useAppStore(
+    (0, import_shallow8.useShallow)((s) => ({
+      overrides: s.overrides,
+      canInsert: s.permissions.getPermissions({ type: name }).insert
+    }))
   );
   (0, import_react73.useEffect)(() => {
     if (overrides.componentItem) {
@@ -10940,15 +10932,20 @@ var ComponentListItem = ({
     }
   }, [overrides]);
   return /* @__PURE__ */ (0, import_jsx_runtime71.jsx)(Drawer.Item, { label, name, isDragDisabled: !canInsert, children: (_a = overrides.componentItem) != null ? _a : overrides.drawerItem });
-};
+});
 var ComponentList = ({
   children,
   title,
   id
 }) => {
-  const config = useAppStore((s) => s.config);
-  const setUi = useAppStore((s) => s.setUi);
-  const componentList = useAppStore((s) => s.state.ui.componentList);
+  const appStoreApi = useAppStoreApi();
+  const setUi = appStoreApi.getState().setUi;
+  const { config, componentList } = useAppStore(
+    (0, import_shallow8.useShallow)((s) => ({
+      config: s.config,
+      componentList: s.state.ui.componentList
+    }))
+  );
   const { expanded = true } = componentList[id] || {};
   return /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)("div", { className: getClassName28({ isExpanded: expanded }), children: [
     title && /* @__PURE__ */ (0, import_jsx_runtime71.jsxs)(
@@ -11567,52 +11564,50 @@ var onScrollEnd = (frame, cb) => {
 
 // components/LayerTree/index.tsx
 init_store();
-var import_shallow8 = require("zustand/react/shallow");
+var import_shallow9 = require("zustand/react/shallow");
 var import_jsx_runtime76 = require("react/jsx-runtime");
 var getClassName30 = get_class_name_factory_default("LayerTree", styles_module_default21);
 var getClassNameLayer = get_class_name_factory_default("Layer", styles_module_default21);
-var Layer = ({
+var Layer = (0, import_react78.memo)(function Layer2({
   index,
   itemId,
   zoneCompound
-}) => {
+}) {
   var _a;
-  const config = useAppStore((s) => s.config);
-  const itemSelector = useAppStore((s) => s.state.ui.itemSelector);
-  const dispatch = useAppStore((s) => s.dispatch);
+  const appStoreApi = useAppStoreApi();
+  const dispatch = appStoreApi.getState().dispatch;
+  const { config, itemSelector, selectedItemId, nodeData, childIsSelected, zonesForItem } = useAppStore(
+    (0, import_shallow9.useShallow)((s) => {
+      var _a2, _b, _c;
+      const selectedData = s.state.indexes.nodes[(_a2 = s.selectedItem) == null ? void 0 : _a2.props.id];
+      return {
+        config: s.config,
+        itemSelector: s.state.ui.itemSelector,
+        selectedItemId: (_b = s.selectedItem) == null ? void 0 : _b.props.id,
+        nodeData: s.state.indexes.nodes[itemId],
+        childIsSelected: (_c = selectedData == null ? void 0 : selectedData.path.some((candidate) => {
+          const [candidateId] = candidate.split(":");
+          return candidateId === itemId;
+        })) != null ? _c : false,
+        zonesForItem: Object.keys(s.state.indexes.zones).filter(
+          (z) => z.split(":")[0] === itemId
+        )
+      };
+    })
+  );
   const setItemSelector = (0, import_react78.useCallback)(
     (itemSelector2) => {
       dispatch({ type: "setUi", ui: { itemSelector: itemSelector2 } });
     },
     [dispatch]
   );
-  const selecedItemId = useAppStore((s) => {
-    var _a2;
-    return (_a2 = s.selectedItem) == null ? void 0 : _a2.props.id;
-  });
-  const isSelected = selecedItemId === itemId || itemSelector && itemSelector.zone === rootDroppableId && !zoneCompound;
-  const nodeData = useAppStore((s) => s.state.indexes.nodes[itemId]);
-  const zonesForItem = useAppStore(
-    (0, import_shallow8.useShallow)(
-      (s) => Object.keys(s.state.indexes.zones).filter(
-        (z) => z.split(":")[0] === itemId
-      )
-    )
-  );
+  const isSelected = selectedItemId === itemId || itemSelector && itemSelector.zone === rootDroppableId && !zoneCompound;
   const containsZone = zonesForItem.length > 0;
   const zoneStore = (0, import_react78.useContext)(ZoneStoreContext);
   const isHovering = useContextStore(
     ZoneStoreContext,
     (s) => s.hoveringComponent === itemId
   );
-  const childIsSelected = useAppStore((s) => {
-    var _a2, _b;
-    const selectedData = s.state.indexes.nodes[(_a2 = s.selectedItem) == null ? void 0 : _a2.props.id];
-    return (_b = selectedData == null ? void 0 : selectedData.path.some((candidate) => {
-      const [candidateId] = candidate.split(":");
-      return candidateId === itemId;
-    })) != null ? _b : false;
-  });
   const componentConfig = config.components[nodeData.data.type];
   const label = (_a = componentConfig == null ? void 0 : componentConfig["label"]) != null ? _a : nodeData.data.type.toString();
   return /* @__PURE__ */ (0, import_jsx_runtime76.jsxs)(
@@ -11682,7 +11677,7 @@ var Layer = ({
       ]
     }
   );
-};
+});
 var LayerTree = ({
   label: _label,
   zoneCompound
@@ -11697,7 +11692,7 @@ var LayerTree = ({
     return (_d = (_c = (_b = configForComponent == null ? void 0 : configForComponent.fields) == null ? void 0 : _b[slotId]) == null ? void 0 : _c.label) != null ? _d : slotId;
   });
   const contentIds = useAppStore(
-    (0, import_shallow8.useShallow)(
+    (0, import_shallow9.useShallow)(
       (s) => {
         var _a, _b;
         return zoneCompound ? (_b = (_a = s.state.indexes.zones[zoneCompound]) == null ? void 0 : _a.contentIds) != null ? _b : [] : [];
@@ -11739,12 +11734,12 @@ var findZonesForArea = (state, area) => {
 };
 
 // components/Puck/components/Outline/index.tsx
-var import_shallow9 = require("zustand/react/shallow");
+var import_shallow10 = require("zustand/react/shallow");
 var import_jsx_runtime77 = require("react/jsx-runtime");
 var Outline = () => {
   const outlineOverride = useAppStore((s) => s.overrides.outline);
   const rootZones = useAppStore(
-    (0, import_shallow9.useShallow)((s) => findZonesForArea(s.state, "root"))
+    (0, import_shallow10.useShallow)((s) => findZonesForArea(s.state, "root"))
   );
   const Wrapper = (0, import_react79.useMemo)(() => outlineOverride || "div", [outlineOverride]);
   return /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(Wrapper, { children: rootZones.map((zoneCompound) => /* @__PURE__ */ (0, import_jsx_runtime77.jsx)(
@@ -12548,7 +12543,7 @@ var styles_module_default28 = { "PuckCanvas": "_PuckCanvas_t6s9b_1", "PuckCanvas
 // components/Puck/components/Canvas/index.tsx
 init_lib();
 init_Loader();
-var import_shallow10 = require("zustand/react/shallow");
+var import_shallow11 = require("zustand/react/shallow");
 
 // lib/frame-context.tsx
 init_react_import();
@@ -12597,7 +12592,7 @@ var Canvas = () => {
     status,
     iframe
   } = useAppStore(
-    (0, import_shallow10.useShallow)((s) => ({
+    (0, import_shallow11.useShallow)((s) => ({
       dispatch: s.dispatch,
       overrides: s.overrides,
       setUi: s.setUi,
@@ -12614,7 +12609,7 @@ var Canvas = () => {
     rightSideBarWidth,
     viewports
   } = useAppStore(
-    (0, import_shallow10.useShallow)((s) => ({
+    (0, import_shallow11.useShallow)((s) => ({
       leftSideBarVisible: s.state.ui.leftSideBarVisible,
       rightSideBarVisible: s.state.ui.rightSideBarVisible,
       leftSideBarWidth: s.state.ui.leftSideBarWidth,

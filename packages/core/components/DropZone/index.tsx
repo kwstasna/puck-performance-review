@@ -108,28 +108,22 @@ const DropZoneChild = ({
   collisionAxis?: DragAxis;
   inDroppableZone: boolean;
 }) => {
-  const metadata = useAppStore((s) => s.metadata);
-
   const ctx = useContext(dropZoneContext);
   const { depth = 1 } = ctx ?? {};
 
   const zoneStore = useContext(ZoneStoreContext);
+  const appStore = useAppStoreApi();
 
-  const nodeProps = useAppStore(
+  const { nodeProps, nodeType, nodeReadOnly } = useAppStore(
     useShallow((s) => {
-      return s.state.indexes.nodes[componentId]?.flatData.props;
+      const node = s.state.indexes.nodes[componentId];
+      return {
+        nodeProps: node?.flatData.props,
+        nodeType: node?.data.type,
+        nodeReadOnly: node?.data.readOnly,
+      };
     })
   );
-
-  const nodeType = useAppStore(
-    (s) => s.state.indexes.nodes[componentId]?.data.type
-  );
-
-  const nodeReadOnly = useAppStore(
-    useShallow((s) => s.state.indexes.nodes[componentId]?.data.readOnly)
-  );
-
-  const appStore = useAppStoreApi();
 
   const item = useMemo(() => {
     if (nodeProps) {
@@ -155,9 +149,19 @@ const DropZoneChild = ({
     return null;
   }, [appStore, componentId, zoneCompound, nodeType, nodeProps]);
 
-  const componentConfig = useAppStore((s) =>
-    item?.type ? s.config.components[item.type] : null
+  const { metadata, overrides, config, plugins, userFieldTransforms, isLoading, isSelected } = useAppStore(
+    useShallow((s) => ({
+      metadata: s.metadata,
+      overrides: s.overrides,
+      config: s.config,
+      plugins: s.plugins,
+      userFieldTransforms: s.fieldTransforms,
+      isLoading: s.componentState[componentId]?.loadingCount > 0,
+      isSelected: s.selectedItem?.props.id === componentId || false,
+    }))
   );
+
+  const componentConfig = item?.type ? config.components[item.type] : null;
 
   const puckProps: PuckContext = useMemo(
     () => ({
@@ -167,14 +171,6 @@ const DropZoneChild = ({
       metadata: { ...metadata, ...componentConfig?.metadata },
     }),
     [metadata, componentConfig?.metadata]
-  );
-
-  const overrides = useAppStore((s) => s.overrides);
-  const isLoading = useAppStore(
-    (s) => s.componentState[componentId]?.loadingCount > 0
-  );
-  const isSelected = useAppStore(
-    (s) => s.selectedItem?.props.id === componentId || false
   );
 
   let label = componentConfig?.label ?? item?.type.toString() ?? "Component";
@@ -193,11 +189,6 @@ const DropZoneChild = ({
     () => ({ type: item?.type ?? nodeType, props: defaultsProps }),
     [item?.type, nodeType, defaultsProps]
   );
-
-  const config = useAppStore((s) => s.config);
-
-  const plugins = useAppStore((s) => s.plugins);
-  const userFieldTransforms = useAppStore((s) => s.fieldTransforms);
   const combinedFieldTransforms = useMemo(
     () => ({
       ...getSlotTransform(DropZoneEditPure, (slotProps) => (

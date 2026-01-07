@@ -1,26 +1,26 @@
 import styles from "./styles.module.css";
 import getClassNameFactory from "../../lib/get-class-name-factory";
-import { ReactNode, useEffect } from "react";
-import { useAppStore } from "../../store";
+import { memo, ReactNode, useEffect } from "react";
+import { useAppStore, useAppStoreApi } from "../../store";
+import { useShallow } from "zustand/react/shallow";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Drawer } from "../Drawer";
 
 const getClassName = getClassNameFactory("ComponentList", styles);
 
-const ComponentListItem = ({
+const ComponentListItem = memo(function ComponentListItem({
   name,
   label,
 }: {
   name: string;
   label?: string;
   index?: number; // TODO deprecate
-}) => {
-  const overrides = useAppStore((s) => s.overrides);
-  const canInsert = useAppStore(
-    (s) =>
-      s.permissions.getPermissions({
-        type: name,
-      }).insert
+}) {
+  const { overrides, canInsert } = useAppStore(
+    useShallow((s) => ({
+      overrides: s.overrides,
+      canInsert: s.permissions.getPermissions({ type: name }).insert,
+    }))
   );
 
   // DEPRECATED
@@ -37,7 +37,7 @@ const ComponentListItem = ({
       {overrides.componentItem ?? overrides.drawerItem}
     </Drawer.Item>
   );
-};
+});
 
 const ComponentList = ({
   children,
@@ -48,9 +48,15 @@ const ComponentList = ({
   children?: ReactNode;
   title?: string;
 }) => {
-  const config = useAppStore((s) => s.config);
-  const setUi = useAppStore((s) => s.setUi);
-  const componentList = useAppStore((s) => s.state.ui.componentList);
+  const appStoreApi = useAppStoreApi();
+  const setUi = appStoreApi.getState().setUi;
+
+  const { config, componentList } = useAppStore(
+    useShallow((s) => ({
+      config: s.config,
+      componentList: s.state.ui.componentList,
+    }))
+  );
 
   const { expanded = true } = componentList[id] || {};
 

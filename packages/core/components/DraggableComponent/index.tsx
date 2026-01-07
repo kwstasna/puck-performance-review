@@ -113,12 +113,16 @@ export const DraggableComponent = ({
   userDragAxis?: DragAxis;
   inDroppableZone: boolean;
 }) => {
-  const zoom = useAppStore((s) =>
-    s.selectedItem?.props.id === id ? s.zoomConfig.zoom : 1
+  const appStoreApi = useAppStoreApi();
+  const dispatch = appStoreApi.getState().dispatch;
+
+  const { zoom, overrides, iframe } = useAppStore(
+    useShallow((s) => ({
+      zoom: s.selectedItem?.props.id === id ? s.zoomConfig.zoom : 1,
+      overrides: s.overrides,
+      iframe: s.iframe,
+    }))
   );
-  const overrides = useAppStore((s) => s.overrides);
-  const dispatch = useAppStore((s) => s.dispatch);
-  const iframe = useAppStore((s) => s.iframe);
 
   const ctx = useContext(dropZoneContext);
 
@@ -313,7 +317,7 @@ export const DraggableComponent = ({
     }
   }, [ref.current]);
 
-  const registerNode = useAppStore((s) => s.nodes.registerNode);
+  const registerNode = appStoreApi.getState().nodes.registerNode;
 
   const hideOverlay = useCallback(() => {
     setIsVisible(false);
@@ -378,10 +382,8 @@ export const DraggableComponent = ({
     [index, zoneCompound, id, isSelected]
   );
 
-  const appStore = useAppStoreApi();
-
   const onSelectParent = useCallback(() => {
-    const { nodes, zones } = appStore.getState().state.indexes;
+    const { nodes, zones } = appStoreApi.getState().state.indexes;
     const node = nodes[id];
 
     const parentNode = node?.parentId ? nodes[node?.parentId] : null;
@@ -608,8 +610,10 @@ export const DraggableComponent = ({
     ]
   );
 
-  const richText = useAppStore((s) =>
-    s.currentRichText?.inlineComponentId === id ? s.currentRichText : null
+  const richText = useAppStore(
+    useShallow((s) =>
+      s.currentRichText?.inlineComponentId === id ? s.currentRichText : null
+    )
   );
 
   const hasNormalActions = permissions.duplicate || permissions.delete;
